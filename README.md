@@ -1,8 +1,8 @@
 # Cap clar
 
 Jocs per exercitar la memòria i passar l'estona, pensats per a gent gran: lletra que es pot fer molt gran, botons grossos, sense
-temps ni arrossegar, i una manera de jugar amb un sol botó. Hi ha 54 jocs (memòria, càlcul, llengua, lògica, geometria, cultura…),
-272 menes d'exercicis i 10 nivells, de molt fàcil a molt difícil. Tot és en català.
+temps ni arrossegar, i una manera de jugar amb un sol botó. Hi ha 55 jocs (memòria, càlcul, llengua, lògica, geometria, cultura…),
+276 menes d'exercicis i 10 nivells, de molt fàcil a molt difícil. Tot és en català.
 
 S'hi juga a <https://malaherbasoft.cat/cap-clar/>. Els punts, les medalles, els noms i les edats es desen només al navegador de qui juga.
 
@@ -21,6 +21,8 @@ La lletra de la web (`/fonts/`) no és aquí: en local surt amb la del sistema.
 
 - `public/cap-clar/`: el joc. `app.js` (pantalles i perfils), `jocs.js` (els jocs), `logica.js` i `figures.js` (generadors),
   `mates.js`, `llengua.js` i `mes.js` (exercicis), `dades.js` i `cultura.js` (paraules, dites i preguntes), `premis.js` (punts i medalles).
+- `diccionari.js`: unes 8.700 paraules amb el significat i l'anglès, del Viccionari i contrastades amb el diccionari de Softcatalà. Aquest
+  fitxer és CC BY-SA 4.0; es fa amb `eines/cap-clar/diccionari/`.
 - `pausa-dades.js` (nivells, repeticions i exercicis de les pauses actives: valors orientatius, per revisar amb un fisioterapeuta), `pausa.js`
   (les seves pantalles) i `pausa-dibuixos.js` (els ninots), també a `public/cap-clar/`.
 - `eines/cap-clar/`: les proves.

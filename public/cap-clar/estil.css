@@ -196,3 +196,11 @@ h1.curt{font-size:1.6rem;margin:.1em 0 .35em}
 .peu button{font-size:min(1rem,24px,5.4vw);min-height:58px;padding:.3em .3em;border-width:2px;overflow-wrap:normal}.peu .gran{grid-column:1/-1;font-size:min(1.4rem,34px)}
 @media(max-height:520px){.peu{grid-template-columns:repeat(4,minmax(0,1fr))}.peu .gran{grid-column:auto}}
 main:has(.peu){padding-bottom:0}body:has(.peu) #avis{bottom:auto;top:0}
+/* Què vol dir? El significat de la paraula i com es diu en anglès */
+.fitxes{margin:.6em 0 1em}.significat{background:var(--fluix);border-radius:18px;padding:.7em 1em;margin-top:.7em}.significat p{margin:.25em 0}[data-tema=contrast] .significat{background:#000;border:3px solid #fff}
+.enunciat.llarg{font-size:1.25rem}
+.ratxa{font-weight:700}
+/* El camí fins al rang següent */
+.cami{display:flex!important;align-items:center;gap:.4em}.cami .progres{flex:1;margin:.25em 0;min-width:0}.cami .ic{font-size:1.5rem;line-height:1.2}.cami .seg{opacity:.6}
+#barra .tira{flex:1 1 100%;min-height:0;padding:.3em .8em .45em;text-align:left;font-weight:400}.tira .queda{display:block;line-height:1.25;font-size:.9em}
+.rangs{list-style:none;padding:0;margin:0;display:grid;gap:6px}.rangs li{display:flex;gap:.6em;align-items:center;padding:.3em .7em;border:2px solid transparent;border-radius:14px}.rangs b{flex:1}.rangs li:not(.ok) .ic{opacity:.55}.rangs .ara{background:var(--fluix);border-color:var(--fort)}

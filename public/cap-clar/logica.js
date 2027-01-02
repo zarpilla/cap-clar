@@ -1,6 +1,7 @@
 // Lògica pura (sense pantalla): es pot provar amb Node (eines/cap-clar/prova.mjs).
-import { DIBUIXOS, PARAULES, NOM, PROPERES, DITES as DITES0, CULTURA, CAPITALS } from './dades.js?v=21';
-import { MES_DITES, MES_CULTURA, PARELLES } from './cultura.js?v=21';
+import { DIBUIXOS, PARAULES, NOM, PROPERES, DITES as DITES0, CULTURA, CAPITALS } from './dades.js?v=22';
+import { MES_DITES, MES_CULTURA, PARELLES } from './cultura.js?v=22';
+import { DIC } from './diccionari.js?v=22';
 export const DITES = [...DITES0, ...MES_DITES];
 // Els generadors van de l'1 al 15; la persona veu 10 nivells, i del 7 en amunt són els difícils de debò
 export const DIF = [1, 2, 4, 5, 7, 9, 11, 12, 14, 15], MAX = DIF.length;
@@ -8,6 +9,16 @@ export const deQuinze = v => { const i = DIF.findIndex(d => d >= v); return i < 
 export const ent = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export const tria = l => l[ent(0, l.length - 1)];
 export const barreja = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = ent(0, i);[l[i], l[j]] = [l[j], l[i]] } return l };
+// --- Que no es repeteixi: recorda (en aquest aparell) el que ha sortit fa poc i tria sempre una altra cosa. Si ja ha sortit tot, el que fa més temps
+const CLAU_V = 'cap-clar-vistes', MAX_V = 4000; let V; try { V = new Set(JSON.parse(localStorage.getItem(CLAU_V))) } catch { V = new Set() }
+export const vist = k => V.has(k), apunta = (...ks) => { for (const k of ks) { V.delete(k); V.add(k) } if (V.size > MAX_V) V = new Set([...V].slice(-MAX_V * .8)); try { localStorage.setItem(CLAU_V, JSON.stringify([...V])) } catch { } };
+export function nova(l, clau = x => x.w ?? x) { let q = l.filter(x => !V.has(clau(x)));
+  if (!q.length) { const ordre = new Map([...V].map((k, i) => [k, i])); q = [...l].sort((a, b) => ordre.get(clau(a)) - ordre.get(clau(b))).slice(0, Math.ceil(l.length / 3)) } const x = tria(q); if (x !== undefined) apunta(clau(x)); return x }
+// --- El diccionari: { w: paraula, c: n/a/v, b: banda d'ús (1 molt corrent ... 5 rara), x: el significat ja la porta, d: significat, en: [anglès], s: [sinònims] }
+export const MOT = new Map(DIC.map(x => [x.w, x]));
+const BANDES = n => n <= 3 ? [1] : n <= 5 ? [1, 2] : n <= 8 ? [2, 3] : n <= 11 ? [2, 3, 4] : n <= 13 ? [3, 4] : [4, 5], perN = {};
+export const mots = n => perN[n] ??= DIC.filter(x => BANDES(n).includes(x.b) && /^[a-zà-ÿ]{2,}$/.test(x.w)); // només lletres: ni guionets ni ela geminada
+const endevinables = (n, a, b) => mots(n).filter(x => !x.x && x.w.length >= a && x.w.length <= b);
 export const TOTS = Object.entries(DIBUIXOS).flatMap(([cat, l]) => l.map(x => ({ ...x, cat })));
 export const vora = (r, n, min = 0) => { // opcions numèriques a prop de la bona
   const s = new Set([r]); const d = Math.max(3, Math.round(Math.abs(r) * .12));
@@ -58,21 +69,23 @@ export function serie(n) {
   const bona = s.pop();
   return { s, bona, ops: vora(bona, n < 3 ? 3 : n < 8 ? 4 : 6) };
 }
-const BARREGES = ['rius', 'ciutats', 'capitals', 'paisos', 'pintors', 'escriptors', 'arbres', 'flors', 'eines', 'mobles', 'oficis', 'peixos', 'insectes', 'verdura'];
+const BARREGES = ['rius', 'ciutats', 'capitals', 'paisos', 'pintors', 'escriptors', 'arbres', 'flors', 'eines', 'mobles', 'oficis', 'peixos', 'insectes', 'verdura', 'parents', 'cos', 'cuina', 'metalls', 'temps', 'escola', 'herbes', 'vaixells'];
+// Grups sense cap paraula en comú: «paleta» o «plàtan» no poden ser de dos grups alhora
+const SEMBLEN = ['herbes flors', 'herbes verdura', 'herbes arbres', 'eines cuina', 'escola mobles'].map(x => x.split(' ')), xoquen = (a, b) => SEMBLEN.some(p => p.includes(a) && p.includes(b)) || PARAULES[a].some(w => PARAULES[b].includes(w)), diferents = k => { const r = []; for (const c of barreja(BARREGES)) if (r.length < k && !r.some(x => xoquen(x, c))) r.push(c); return r };
 export function intrus(n) {
   if (n > 10) { // uns quants grups barrejats i un de sol
-    const m = [[3, 3], [4, 4], [3, 3, 3], [4, 4, 4], [4, 4, 4, 3]][n - 11], cs = barreja(BARREGES).slice(0, m.length + 1), sol = cs.pop(), o = tria(PARAULES[sol]);
+    const m = [[3, 3], [4, 4], [3, 3, 3], [4, 4, 4], [4, 4, 4, 3]][n - 11], cs = diferents(m.length + 1), sol = cs.pop(), o = nova(PARAULES[sol], w => 'i:' + w);
     return { ops: barreja([...cs.flatMap((c, i) => barreja(PARAULES[c]).slice(0, m[i])), o]).map(w => ({ w })), bona: o, cat: NOM[sol], sol: true };
   }
   const k = [3, 4, 4, 5, 6, 5, 6, 5, 6, 7][n - 1];
   let a, b;
-  if (n <= 5) { const c = ['fruita', 'mamifers', 'transports', 'musica', 'casa', 'roba', 'ocells', 'menjar'].filter(x => DIBUIXOS[x].length >= k - 1);
-    do { a = tria(c); b = tria(Object.keys(DIBUIXOS)) } while (a == b || [['fruita', 'menjar'], ['mamifers', 'ocells'], ['roba', 'casa'], ['musica', 'casa']].some(p => p.includes(a) && p.includes(b)));
-    const o = tria(DIBUIXOS[b]);
+  if (n <= 5) { const c = ['fruita', 'mamifers', 'transports', 'musica', 'casa', 'roba', 'ocells', 'menjar', 'altresbesties', 'natura'].filter(x => DIBUIXOS[x].length >= k - 1);
+    do { a = tria(c); b = tria(Object.keys(DIBUIXOS)) } while (a == b || [['fruita', 'menjar'], ['mamifers', 'ocells'], ['mamifers', 'altresbesties'], ['ocells', 'altresbesties'], ['roba', 'casa'], ['musica', 'casa'], ['esports', 'casa'], ['esports', 'roba'], ['esports', 'musica'], ['llocs', 'casa'], ['llocs', 'natura'], ['esports', 'transports'], ['fruita', 'natura'], ['menjar', 'natura'], ['mamifers', 'natura'], ['ocells', 'natura'], ['altresbesties', 'natura'], ['menjar', 'casa']].some(p => p.includes(a) && p.includes(b)));
+    const o = nova(DIBUIXOS[b], x => 'i:' + x.w);
     return { ops: barreja([...barreja(DIBUIXOS[a]).slice(0, k - 1), o]), bona: o.w, cat: NOM[a], dibuix: n <= 3 } }
-  if (n <= 7) { const c = ['oficis', 'flors', 'eines', 'mobles', 'peixos', 'insectes', 'capitals', 'verdura']; a = tria(c); do b = tria(c); while (a == b) }
+  if (n <= 7) { [a, b] = diferents(2) }
   else [a, b] = barreja(tria(PROPERES));
-  const o = tria(PARAULES[b]);
+  const o = nova(PARAULES[b].filter(w => !PARAULES[a].includes(w)), w => 'i:' + w);
   return { ops: barreja([...barreja(PARAULES[a]).slice(0, k - 1), o]).map(w => ({ w })), bona: o, cat: NOM[a] };
 }
 const HORES = ['', 'una', 'dues', 'tres', 'quatre', 'cinc', 'sis', 'set', 'vuit', 'nou', 'deu', 'onze', 'dotze'];
@@ -99,24 +112,25 @@ export function rellotge(n) {
 }
 export function dita(n) { // nivells 1-5: triar el final; 6-10: ordenar les paraules
   const c = DITES.map(d => ({ d, k: d.join(' ').split(' ').length }));
-  if (n <= 5) { const d = tria(DITES), k = n + 1; return { q: d[0], bona: d[1], ops: barreja([d[1], ...barreja(DITES.filter(x => x != d)).slice(0, k - 1).map(x => x[1])]) } }
+  if (n <= 5) { const d = nova(DITES, d => 'd:' + d[0]), k = n + 1; return { q: d[0], bona: d[1], ops: barreja([d[1], ...barreja(DITES.filter(x => x != d)).slice(0, k - 1).map(x => x[1])]) } }
   const [a, b] = { 6: [4, 5], 7: [5, 6], 8: [6, 7], 9: [7, 9], 10: [9, 99], 11: [5, 7], 12: [6, 8], 13: [7, 9], 14: [7, 99], 15: [9, 99] }[n];
-  const d = tria(c.filter(x => x.k >= a && x.k <= b)).d;
+  const d = nova(c.filter(x => x.k >= a && x.k <= b), x => 'd:' + x.d[0]).d;
   const sobren = n > 10 ? barreja(DITES.filter(x => x != d).flatMap(x => x.join(' ').split(' '))).slice(0, [2, 4, 5, 7, 9][n - 11]) : [];
   return { fitxes: d.join(' ').split(' '), extres: sobren };
 }
 export function lletres(n) {
   const [a, b] = [[2, 3], [3, 4], [4, 5], [5, 6], [5, 6], [6, 7], [7, 8], [8, 9], [6, 8], [9, 12], [6, 8], [7, 9], [8, 12], [6, 8], [8, 12]][n - 1];
-  let l = n <= 5 ? TOTS.map(x => ({ ...x, cat: NOM[x.cat] })) : Object.entries(PARAULES).flatMap(([c, ws]) => ws.map(w => ({ w, cat: NOM[c], e: null })));
-  l = l.filter(x => x.w.length >= a && x.w.length <= b);
-  const x = tria(l), f = [...x.w.toUpperCase()];
-  return { ...x, dibuix: n <= 4 ? x.e : null, fitxes: f, extres: n >= 9 ? barreja([...'AEIORSTLNC']).slice(0, [2, 3, 4, 5, 6, 3, 4][n - 9]) : [], cec: n >= 14 };
+  // Els dos primers nivells, amb dibuix; després, paraules del diccionari i el significat fa de pista. Sense pista, només les que no tenen cap altra paraula amb les mateixes lletres
+  const x = n <= 3 ? nova(TOTS.filter(x => /^[a-zà-ÿ]+$/.test(x.w) && x.w.length >= (n < 3 ? 2 : a) && x.w.length <= (n < 2 ? 4 : b + 1)).map(x => ({ ...x, cat: NOM[x.cat] }))) : nova(endevinables(n, a, b).filter(x => n < 14 || GIRS.get(girada(x.w)) == 1)), f = [...x.w.toUpperCase()];
+  return { ...x, cat: x.d || x.cat, dibuix: x.e || null, fitxes: f, extres: n >= 9 ? barreja([...'AEIORSTLNC']).slice(0, [2, 3, 4, 5, 6, 3, 4][n - 9]) : [], cec: n >= 14 };
 }
 export const net = w => w.toUpperCase().replace(/Ç/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'Ç');
+const girada = w => [...net(w)].sort().join(''), GIRS = new Map(); for (const x of DIC) GIRS.set(girada(x.w), (GIRS.get(girada(x.w)) || 0) + 1);
 export function sopa(n) {
   const c = [5, 6, 6, 7, 7, 8, 8, 9, 10, 10, 10, 11, 11, 12, 12][n - 1], k = [2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9, 10, 9, 10, 12][n - 1];
   const dirs = [[1, 0]]; if (n > 2) dirs.push([0, 1]); if (n > 4) dirs.push([1, 1]); if (n > 6) dirs.push([1, -1]); if (n > 7) dirs.push([-1, 0], [0, -1]);
-  const cats = n > 10 ? barreja(BARREGES).slice(0, 3) : [tria(Object.keys(PARAULES).filter(x => PARAULES[x].filter(w => w.length >= 3 && w.length <= c).length >= k))], totes = cats.flatMap(x => PARAULES[x]);
+  const cats = n > 10 ? barreja(BARREGES).slice(0, 3) : [tria(Object.keys(PARAULES).filter(x => PARAULES[x].filter(w => w.length >= 3 && w.length <= c).length >= k))], dic = n < 13 && Math.random() < .6, // més de la meitat de vegades, paraules del diccionari de tota mena
+    fonts = dic ? mots(n).filter(x => x.w.length >= 4 && x.w.length <= c) : [], noves = fonts.filter(x => !vist(x.w)), totes = dic ? barreja(noves.length > 50 ? noves : fonts).slice(0, 60).map(x => x.w) : cats.flatMap(x => PARAULES[x]).filter(w => /^[a-zà-ÿ]+$/i.test(w));
   for (; ;) {
     const g = Array.from({ length: c }, () => Array(c).fill('')), ws = [], pos = [];
     for (const w of barreja(totes)) {
@@ -128,7 +142,7 @@ export function sopa(n) {
       }
     }
     if (ws.length < k) continue;
-    return { cat: cats.map(x => NOM[x]).join(' · '), amagades: n > 12, c, g: g.map(r => r.map(x => x || tria([...'AAEEIOURSTLNCMPDBG']))), paraules: ws, pos };
+    apunta(...ws); return { cat: dic ? 'Paraules de tota mena' : cats.map(x => NOM[x]).join(' · '), amagades: n > 12, c, g: g.map(r => r.map(x => x || tria([...'AAEEIOURSTLNCMPDBG']))), paraules: ws, pos };
   }
 }
 export const tros = (g, a, b) => { // lletres entre dues caselles en línia recta
@@ -249,7 +263,7 @@ export function endreca(n) {
     if (n == 13) return [a * b, `${a} × ${b}`];
     if (n == 14) { const v = ent(3, 97); const d = tria([2, 3, 4, 5, 8]), x = ent(1, d - 1); return tria([[v / 100, dec(v / 100)], [v / 100, v + ' %'], [x / d, `${x}/${d}`]]) }
     return tria([[a * b, `${a} × ${b}`], [a * b + 7, `${a * b - 12} + 19`], [a * 7 - b, `${a * 7} − ${b}`], [a + b, `${(a + b) * 6} : 6`]]) };
-  if (n == 8 || n == 12) { const l = n == 8 ? Object.values(PARAULES).flat() : (() => { const T = [...new Set(Object.values(PARAULES).flat())], i = tria([...'cmpt']); return T.filter(w => net(w)[0].toLowerCase() == i) })(); for (const w of barreja(l)) if (m.size < Math.min(k, l.length)) m.set(net(w), w); return { paraules: true, l: [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]) } }
+  if (n == 8 || n == 12) { const T = mots(n).map(x => x.w), i = tria([...'cmptsa']), l = n == 8 ? T : T.filter(w => net(w)[0].toLowerCase() == i); for (const w of barreja(l)) if (m.size < Math.min(k, l.length)) m.set(net(w), w); return { paraules: true, l: [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]) } }
   while (m.size < k) { let [v, t] = un(); if (n == 10) v = +t.replace(',', '.'); v = Math.round(v * 1e6) / 1e6; if (!m.has(v) && ![...m.values()].includes(t)) m.set(v, t) }
   return { l: [...m].sort((a, b) => a[0] - b[0]).map(x => x[1]) };
 }
@@ -282,7 +296,7 @@ export function raona(N, F, C) { const g = Array(N * N).fill(-1); let voltes = 0
 export function quadres(n) { const N = [3, 4, 4, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 10, 10][n - 1], den = n < 4 ? .7 : n < 9 ? .62 : n < 12 ? .56 : .52, min = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, 5, 6, 7][n - 1];
   for (; ;) { const sol = Array.from({ length: N * N }, () => +(Math.random() < den)), F = Array.from({ length: N }, (_, y) => pistes(sol.slice(y * N, y * N + N))), C = Array.from({ length: N }, (_, x) => pistes(sol.filter((_, i) => i % N == x))); if (sol.every(Boolean) || !sol.some(Boolean)) continue; const v = raona(N, F, C); if (v && v >= min) return { N, sol, F, C } } }
 export function margarida(n) { const [a, b, petals] = [[3, 4, 10], [3, 5, 10], [4, 6, 10], [5, 7, 9], [5, 8, 9], [6, 9, 8], [6, 10, 8], [7, 12, 7], [5, 7, 7], [4, 6, 6], [8, 12, 8], [6, 8, 8], [6, 8, 7], [5, 6, 7], [4, 5, 6]][n - 1];
-  const x = tria(Object.entries(PARAULES).flatMap(([c, l]) => l.map(w => ({ w, cat: NOM[c] }))).filter(x => x.w.length >= a && x.w.length <= b)); return { ...x, petals, cec: n > 10 } }
+  const x = nova(endevinables(n, a, b)); return { ...x, cat: x.d, petals, cec: n > 10 } }
 
 // --- Adaptar la dificultat. nota: 1 (li ha anat bé), 0 (just), -1 (li ha costat). e: { p: punts, k: partides comptades }
 export function adapta(n, e, nota) {
